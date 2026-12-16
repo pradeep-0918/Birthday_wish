@@ -332,14 +332,26 @@ function getExactKeyRank(
   item: { id?: string; name?: string; label?: string },
   priorityKeys: string[]
 ): number {
-  const fields = [item.name, item.label, item.id]
+  const normalizedKeys = priorityKeys.map((k) =>
+    k.replace(/[_-]+/g, ' ').toLowerCase()
+  );
+  const allFields = [item.name, item.label, item.id]
+    .filter((v): v is string => Boolean(v))
+    .map((v) => v.replace(/[_-]+/g, ' ').toLowerCase());
+  // Substring matching is restricted to name/label so synthetic ids like
+  // "folder-video-3" can't accidentally match a generic key such as "video".
+  const textFields = [item.name, item.label]
     .filter((v): v is string => Boolean(v))
     .map((v) => v.replace(/[_-]+/g, ' ').toLowerCase());
 
-  for (let i = 0; i < priorityKeys.length; i++) {
-    const key = priorityKeys[i].replace(/[_-]+/g, ' ').toLowerCase();
-    if (fields.some((f) => f === key || f.includes(key))) {
-      return i;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < normalizedKeys.length; i++) {
+      const key = normalizedKeys[i];
+      const matched =
+        pass === 0
+          ? allFields.some((f) => f === key)
+          : textFields.some((f) => f.includes(key));
+      if (matched) return i;
     }
   }
   return priorityKeys.length;

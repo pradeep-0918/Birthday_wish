@@ -73,10 +73,11 @@ export default function Chapter04({
         customSrc: vid.src,
       }));
 
-    // Pin videos previously at positions 2, 4, 6 into 1st, 2nd, 3rd
+    // Pin "Happy Birthday Kavi" as Video 01 and "video.mp4" as Video 02;
+    // all remaining clips keep their natural order.
     const orderedReal = sortVideosByPriorityOrder(
       [...customList, ...folderList],
-      ['VID 20260623 WA0010', 'Happy Birthday Kavi', 'VID 20260409 151307']
+      ['Happy Birthday Kavi', 'video']
     ).map((clip, idx) => ({
       ...clip,
       label: `Video ${String(idx + 1).padStart(2, '0')}`,
