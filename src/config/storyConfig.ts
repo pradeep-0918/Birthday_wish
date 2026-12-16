@@ -1,3 +1,6 @@
+import type { FaceFocalSpec } from '../utils/faceFraming';
+import { PHOTO_FACE_FRAMING } from '../data/photoFaceFraming';
+
 export interface ChapterMeta {
   id: number;
   num: string;
@@ -34,6 +37,7 @@ export interface MemoryPhoto {
   motif: MemoryMotif;
   palette: [string, string];
   customSrc?: string;
+  focal?: FaceFocalSpec;
 }
 
 export interface CinemaClip {

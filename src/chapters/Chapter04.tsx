@@ -19,7 +19,6 @@ import { getDiscoveredFolderVideos } from '../utils/localMediaDiscovery';
 import {
   cycleIndex,
   getOrderedPolaroids,
-  moveFirstVideoToLast,
   sortVideosByPriorityOrder,
 } from '../utils/storyLogic';
 import { CustomVideoPlayer } from '../components/cinema/CustomVideoPlayer';
@@ -74,9 +73,10 @@ export default function Chapter04({
         customSrc: vid.src,
       }));
 
-    // Preserve priority order (31 -> 32 -> 30 -> rest) with first rotated to last
-    const orderedReal = moveFirstVideoToLast(
-      sortVideosByPriorityOrder([...customList, ...folderList])
+    // Pin videos previously at positions 2, 4, 6 into 1st, 2nd, 3rd
+    const orderedReal = sortVideosByPriorityOrder(
+      [...customList, ...folderList],
+      ['VID 20260623 WA0010', 'Happy Birthday Kavi', 'VID 20260409 151307']
     ).map((clip, idx) => ({
       ...clip,
       label: `Video ${String(idx + 1).padStart(2, '0')}`,

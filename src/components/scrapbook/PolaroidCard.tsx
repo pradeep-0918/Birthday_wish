@@ -36,14 +36,17 @@ export function PolaroidCard({
       />
 
       <div className="relative aspect-[4/4] w-full overflow-hidden bg-[#EADBC3]">
-        <SafeMediaImage
-          src={photo.customSrc}
-          alt={photo.caption || 'Kavi Sri memory photograph'}
-          motif={photo.motif}
-          palette={photo.palette}
-          label={photo.date}
-          className="h-full w-full transition-transform duration-500 group-hover:scale-105"
-        />
+        <div className="h-full w-full transition-transform duration-500 group-hover:scale-105">
+          <SafeMediaImage
+            src={photo.customSrc}
+            alt={photo.caption || 'Kavi Sri memory photograph'}
+            motif={photo.motif}
+            palette={photo.palette}
+            label={photo.date}
+            focal={photo.focal}
+            className="h-full w-full"
+          />
+        </div>
       </div>
 
       {(photo.caption || isFocal) && (

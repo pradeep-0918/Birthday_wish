@@ -71,9 +71,10 @@ export default function Chapter03({
         motif: 'bloom',
         palette: ['#E9B9B7', '#C39A56'],
         customSrc: fp.src,
+        focal: fp.focal,
       }));
 
-    return [...uploadedCards, ...extraFolderCards, ...c.photos];
+    return [...uploadedCards, ...c.photos, ...extraFolderCards];
   }, [uploadedPhotos, folderPhotos, momentCategories, c.categories, c.photos]);
 
   const categoryPhotos = useMemo(() => {

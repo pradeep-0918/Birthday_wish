@@ -139,3 +139,23 @@ test('moveFirstVideoToLast rotates the first clip to the end', () => {
   assert.deepEqual(moveFirstVideoToLast(['only']), ['only']);
   assert.deepEqual(moveFirstVideoToLast([]), []);
 });
+
+test('sortVideosByPriorityOrder pins explicit priorityKeys first across formatted labels and raw filenames', () => {
+  const clips = [
+    { id: '1', name: 'VID-20260610-WA0031.mp4' },
+    { id: '2', name: 'VID 20260623 WA0010' },
+    { id: '3', name: 'VID-20260610-WA0026.mp4' },
+    { id: '4', name: 'Happy Birthday Kavi' },
+    { id: '5', name: 'VID_20260409_151251.mp4' },
+    { id: '6', name: 'VID_20260409_151307.mp4' },
+  ];
+  const ordered = sortVideosByPriorityOrder(clips, [
+    'VID 20260623 WA0010',
+    'Happy Birthday Kavi',
+    'VID 20260409 151307',
+  ]);
+  assert.deepEqual(
+    ordered.slice(0, 3).map((c) => c.id),
+    ['2', '4', '6']
+  );
+});

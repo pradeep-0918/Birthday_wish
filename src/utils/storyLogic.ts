@@ -328,18 +328,38 @@ export function getVideoPriorityRank(candidate?: string): number {
   return PRIORITY_VIDEO_NUMBERS.length;
 }
 
+function getExactKeyRank(
+  item: { id?: string; name?: string; label?: string },
+  priorityKeys: string[]
+): number {
+  const fields = [item.name, item.label, item.id]
+    .filter((v): v is string => Boolean(v))
+    .map((v) => v.replace(/[_-]+/g, ' ').toLowerCase());
+
+  for (let i = 0; i < priorityKeys.length; i++) {
+    const key = priorityKeys[i].replace(/[_-]+/g, ' ').toLowerCase();
+    if (fields.some((f) => f === key || f.includes(key))) {
+      return i;
+    }
+  }
+  return priorityKeys.length;
+}
+
 export function sortVideosByPriorityOrder<
   T extends { id?: string; name?: string; label?: string }
->(items: T[]): T[] {
+>(items: T[], priorityKeys?: string[]): T[] {
   return items
     .map((item, idx) => ({
       item,
       idx,
-      rank: Math.min(
-        getVideoPriorityRank(item.name),
-        getVideoPriorityRank(item.label),
-        getVideoPriorityRank(item.id)
-      ),
+      rank:
+        priorityKeys && priorityKeys.length > 0
+          ? getExactKeyRank(item, priorityKeys)
+          : Math.min(
+              getVideoPriorityRank(item.name),
+              getVideoPriorityRank(item.label),
+              getVideoPriorityRank(item.id)
+            ),
     }))
     .sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.idx - b.idx))
     .map((entry) => entry.item);

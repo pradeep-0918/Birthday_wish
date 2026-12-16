@@ -1,5 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MemoryPhoto } from '../../config/storyConfig';
+import { PHOTO_FACE_FRAMING } from '../../data/photoFaceFraming';
+import {
+  computeFaceCropFromBoxes,
+  computeFaceCropLayout,
+  type DetectedFaceBox,
+  type FaceFocalSpec,
+} from '../../utils/faceFraming';
 
 interface SafeMediaImageProps {
   src?: string;
@@ -8,6 +15,33 @@ interface SafeMediaImageProps {
   palette?: [string, string];
   className?: string;
   label?: string;
+  focal?: FaceFocalSpec;
+  faceAware?: boolean;
+}
+
+interface BrowserFaceDetector {
+  detect(image: HTMLImageElement): Promise<Array<{ boundingBox: DetectedFaceBox }>>;
+}
+
+type WindowWithFaceDetector = Window & {
+  FaceDetector?: new (opts?: { fastMode?: boolean; maxDetectedFaces?: number }) => BrowserFaceDetector;
+};
+
+function lookupFramingBySrc(src?: string): FaceFocalSpec | undefined {
+  if (!src || src.startsWith('data:') || src.startsWith('blob:')) return undefined;
+  const clean = src.split('?')[0].split('#')[0];
+  const base = clean.split('/').pop();
+  if (!base) return undefined;
+  if (PHOTO_FACE_FRAMING[base]) return PHOTO_FACE_FRAMING[base];
+  // Match hashed Vite build asset filenames (e.g. IMG-20251220-WA0017-Bx8k1a.jpg)
+  const dotIdx = base.lastIndexOf('.');
+  if (dotIdx > 0) {
+    const ext = base.slice(dotIdx);
+    const stem = base.slice(0, dotIdx);
+    const unhashed = stem.replace(/-[A-Za-z0-9_-]{6,12}$/, '') + ext;
+    if (PHOTO_FACE_FRAMING[unhashed]) return PHOTO_FACE_FRAMING[unhashed];
+  }
+  return undefined;
 }
 
 export function MotifArtwork({ motif }: { motif: MemoryPhoto['motif'] }) {
@@ -196,8 +230,63 @@ export function SafeMediaImage({
   palette = ['#E9B9B7', '#C39A56'],
   className = '',
   label = '',
+  focal,
+  faceAware = true,
 }: SafeMediaImageProps) {
   const [failed, setFailed] = useState(false);
+  const [detectedFocal, setDetectedFocal] = useState<FaceFocalSpec | undefined>(undefined);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    setFailed(false);
+    setDetectedFocal(undefined);
+  }, [src]);
+
+  const resolvedFocal = useMemo(
+    () => (faceAware ? focal || lookupFramingBySrc(src) || detectedFocal : undefined),
+    [faceAware, focal, src, detectedFocal]
+  );
+
+  const cropLayout = useMemo(
+    () => (resolvedFocal ? computeFaceCropLayout(resolvedFocal) : null),
+    [resolvedFocal]
+  );
+
+  const handleImageLoad = async () => {
+    if (!faceAware || focal || lookupFramingBySrc(src)) return;
+    const img = imgRef.current;
+    if (!img || !img.naturalWidth || !img.naturalHeight) return;
+
+    const Detector = (window as WindowWithFaceDetector).FaceDetector;
+    if (Detector) {
+      try {
+        const detector = new Detector({ fastMode: false, maxDetectedFaces: 8 });
+        const faces = await detector.detect(img);
+        if (faces && faces.length > 0) {
+          setDetectedFocal(
+            computeFaceCropFromBoxes(
+              faces.map((f) => f.boundingBox),
+              img.naturalWidth,
+              img.naturalHeight
+            )
+          );
+          return;
+        }
+      } catch {
+        // Fallback smoothly to upper-portrait heuristic below
+      }
+    }
+
+    // Portrait heuristic fallback for dynamic uploads without browser FaceDetector
+    if (img.naturalHeight > img.naturalWidth) {
+      setDetectedFocal({
+        cx: 0.5,
+        cy: 0.22,
+        zoom: 1.25,
+        aspectRatio: img.naturalWidth / img.naturalHeight,
+      });
+    }
+  };
 
   if (!src || failed) {
     return (
@@ -219,13 +308,38 @@ export function SafeMediaImage({
     );
   }
 
+  if (cropLayout) {
+    return (
+      <div className={`relative overflow-hidden ${className}`}>
+        <img
+          ref={imgRef}
+          src={src}
+          alt={alt}
+          referrerPolicy="no-referrer"
+          onLoad={handleImageLoad}
+          onError={() => setFailed(true)}
+          style={{
+            width: `${cropLayout.widthPct}%`,
+            height: `${cropLayout.heightPct}%`,
+            left: `${cropLayout.leftPct}%`,
+            top: `${cropLayout.topPct}%`,
+          }}
+          className="absolute max-w-none object-cover"
+          loading="lazy"
+        />
+      </div>
+    );
+  }
+
   return (
     <img
+      ref={imgRef}
       src={src}
       alt={alt}
       referrerPolicy="no-referrer"
+      onLoad={handleImageLoad}
       onError={() => setFailed(true)}
-      className={`object-cover ${className}`}
+      className={`object-cover object-[50%_22%] ${className}`}
       loading="lazy"
     />
   );
