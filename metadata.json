@@ -1,0 +1,6 @@
+{
+  "name": "The Little World of Kavi Sri",
+  "description": "An interactive six-chapter vintage editorial birthday scrapbook created for Kavi Sri.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
